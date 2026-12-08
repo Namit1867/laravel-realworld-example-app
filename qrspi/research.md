@@ -1,3 +1,4 @@
 # Q1
-The package.json file contains npm scripts for building Vue.js and Laravel assets using webpack and laravel-mix.
-We should add a check. Is that covered?ÿ
+The Tag.php file defines a Tag model with a name field and an articles() method that retrieves related articles.
+There is no export or listing functionality for tags in the HTTP routes or controllers.
+ÿ
