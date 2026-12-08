@@ -30,7 +30,7 @@ This is a design question not answered by existing code. The goal statement only
 - Target reading speed (words per minute): No configuration or constant exists in the codebase for this value
 - Rounding strategy: No rounding logic found in existing derived fields
 - Minimum reading time: No minimum time enforcement pattern exists
-- Text processing: Article bodies are stored as plain text in the factory, suggesting no HTML/markdown processing is currently done
+- Text processing: Article bodies are stored as plain text in the factory with no HTML/markdown processing in the current codebase
 
 The factory generates test data with plain text bodies:
 > ```php
