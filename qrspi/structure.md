@@ -6,4 +6,4 @@ Tests:
 tags-export.spec.ts checks the CSV header
 ## Slice 3: Delete tags
 Tests:
-- TBD
+- tags-delete.spec.ts
