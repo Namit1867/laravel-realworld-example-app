@@ -26,7 +26,7 @@ public function comments()
 }
 ```
 
-The `loadRelations()` scope is the appropriate place to add comment counting via `withCount()` or eager loading, as it is called in the `index()` action to prepare articles for response (ArticleController.php:37). Currently, this scope handles all relationship loading needed for API responses, using `withCount()` for the favorites count and conditional loading for user relationships.
+The `loadRelations()` scope is called in the `index()` action to prepare articles for response (ArticleController.php:37). This scope handles relationship loading using `withCount()` for the favorites count and conditional loading with custom `where` clauses for user followers and favorited relationships.
 
 **Sources:** File inspection (app/Article.php lines 48-77, app/Http/Controllers/Api/ArticleController.php line 37); Knowledge graph confirmed Article class location and relationships.
 
@@ -58,12 +58,7 @@ public function transform($data)
 }
 ```
 
-The transformer **does not currently have access to a comment count**. Access to comment counts would require:
-
-1. The `loadRelations()` scope to include `withCount('comments')` before the transformer receives the Article model
-2. The transformer to then access `$data['comments_count']` (Eloquent's convention for `withCount()` results)
-
-The transformer pattern used in this codebase relies on the controller passing fully-prepared models with all necessary relationships and counts pre-loaded, so the transformer only handles data transformation, not data retrieval.
+The transformer does not currently access a comment count. The transformer receives Article model instances from the controller. The transformer pattern in this codebase passes models with pre-loaded relationships and counts. If `withCount('comments')` is added to the loaded model, the transformer receives the data at `$data['comments_count']` (Eloquent's naming convention for `withCount()` results).
 
 **Sources:** File inspection (app/RealWorld/Transformers/ArticleTransformer.php:9-28, app/Article.php:48-57, app/Http/Controllers/Api/ArticleController.php:35-39); Knowledge graph confirmed ArticleTransformer class.
 
@@ -80,7 +75,7 @@ public function comments()
 }
 ```
 
-The relationship applies no filters based on status, visibility, or other criteria. Comments have no `status` or `is_visible` columns in the Comment model (app/Comment.php:14-15 shows only `body` and `user_id` as mass-assignable). The comment endpoint (CommentController::index, app/Http/Controllers/Api/CommentController.php:32-36) retrieves comments via:
+The relationship applies no filters based on status, visibility, or other criteria. The Comment model has no `status` or `is_visible` columns; fillable attributes are only `body` and `user_id` (app/Comment.php:14-15). The comment endpoint (CommentController::index, app/Http/Controllers/Api/CommentController.php:32-36) retrieves all comments on an article:
 
 ```php
 public function index(Article $article)
@@ -90,7 +85,7 @@ public function index(Article $article)
 }
 ```
 
-This returns all comments on an article without filtering. The comment count should therefore reflect **all comments on the article** with no filtering applied. If filtering were needed in the future, it would be a separate concern handled in the controller or scope, not in the relationship itself.
+This endpoint returns all comments on an article without filtering.
 
 **Sources:** File inspection (app/Article.php:74-77, app/Comment.php:1-46, app/Http/Controllers/Api/CommentController.php:32-36).
 
@@ -98,7 +93,7 @@ This returns all comments on an article without filtering. The comment count sho
 
 ## 4. API Response Format
 
-The expected field name and location for comment count is **at the article root level**, following the existing pattern used for `favoritesCount`. 
+The comment count field would be located at the article root level, following the existing pattern used for `favoritesCount`. 
 
 The `ArticleTransformer::transform()` method returns a flat object with count fields at the root:
 
@@ -112,7 +107,7 @@ return [
 ];
 ```
 
-Test examples (tests/Feature/Api/ArticleReadTest.php:33-56) show the API response structure with `favoritesCount` at the article root level, not nested within author or elsewhere:
+Test examples show the API response structure with `favoritesCount` at the article root level (tests/Feature/Api/ArticleReadTest.php:33-56):
 
 ```php
 'articles' => [
@@ -126,10 +121,10 @@ Test examples (tests/Feature/Api/ArticleReadTest.php:33-56) show the API respons
 ]
 ```
 
-The comment count should follow this pattern as a root-level field named `commentsCount` (following the camelCase naming convention and `-Count` suffix used for counts in this API). The transformer's `item()` and `paginate()` methods wrap the transformed data with a resource name key (`article` for single articles, `articles` for paginated collections), so the structure would be:
+Existing count fields follow camelCase naming with a `-Count` suffix (e.g., `favoritesCount`, `articlesCount`). The transformer's `item()` and `paginate()` methods wrap the transformed data with a resource name key (`article` for single articles, `articles` for paginated collections). The structure wrapping pattern is:
 
-- Single article: `{ "article": { "slug": "...", "commentsCount": 5, ... } }`
-- Paginated articles: `{ "articles": [ { "slug": "...", "commentsCount": 5, ... }, ... ], "articlesCount": 10 }`
+- Single article: `{ "article": { "slug": "...", "favoritesCount": 5, ... } }`
+- Paginated articles: `{ "articles": [ { "slug": "...", "favoritesCount": 5, ... }, ... ], "articlesCount": 10 }`
 
 **Sources:** File inspection (app/RealWorld/Transformers/ArticleTransformer.php:9-28, app/RealWorld/Transformers/Transformer.php:36-41, tests/Feature/Api/ArticleReadTest.php:33-56); Knowledge graph confirmed ArticleTransformer and Transformer classes.
 
@@ -147,36 +142,15 @@ public function index(ArticleFilter $filter)
 }
 ```
 
-The `loadRelations()` scope already uses `withCount('favorited')` to count favorites on potentially many paginated articles without performance issues. This demonstrates the established pattern: **eager counting via `withCount()` is the standard approach** for adding counts to paginated results in this codebase.
+The `loadRelations()` scope currently uses `withCount('favorited')` to count favorites. The pattern used in `loadRelations()` is to add counts via `withCount()` - eager counting that executes aggregate queries with GROUP BY, not loading full objects.
 
-Adding comment counts via `withCount('comments')` in the `loadRelations()` scope will execute a single additional query to count all comments per article (using an aggregate query with GROUP BY, not loading full comment objects). This follows Laravel Eloquent best practices for N+1 prevention.
-
-For a paginated request returning 10 articles, the current query pattern is:
+For a paginated request, the current query pattern includes:
 1. Main articles query with filters and pagination
-2. Separate queries for user followers (eager loaded)
-3. Separate queries for favorited status (eager loaded)
+2. Separate queries for user followers (eager loaded with conditional `where`)
+3. Separate queries for favorited status (eager loaded with conditional `where`)
 4. Single aggregate query for favorited count (`withCount`)
 
-Adding `withCount('comments')` adds one more aggregate query, bringing the total from N+1 to a fixed number of queries regardless of article count. This is **not a performance issue** and follows existing patterns. Alternative approaches like separate queries or caching would increase complexity without benefit over `withCount()`.
-
 The `show()` action (app/Http/Controllers/Api/ArticleController.php:78-81) passes articles directly to the transformer without calling `loadRelations()`:
-
-```python
-public function show(Article $article)
-{
-    return $this->respondWithTransformer($article);
-}
-```
-
-This means the `show()` action needs the same treatment—either updated to call `loadRelations()` or to independently add the comment count.
-
-**Sources:** File inspection (app/Http/Controllers/Api/ArticleController.php:35-40, 78-81, app/Article.php:48-57); Knowledge graph confirmed ArticleController methods; Helix document "Article listing" (3417) confirms index action exists.
-
----
-
-## 6. Single Article Endpoint
-
-The `show()` action (app/Http/Controllers/Api/ArticleController.php:78-81) currently returns a single article without calling the `loadRelations()` scope:
 
 ```php
 public function show(Article $article)
@@ -185,17 +159,43 @@ public function show(Article $article)
 }
 ```
 
-The article is resolved by Laravel's route model binding (the Article model is type-hinted in the method signature), which loads the model with its `protected $with` eager loads (tags only, see app/Article.php:28-30). The `loadRelations()` scope is **not** applied to the single article endpoint.
+The article is resolved via route model binding and receives only the `$with` property eager loads (tags only, from app/Article.php:28-30), not the additional relationships and counts added by `loadRelations()`.
 
-However, the `show()` action should include the comment count in its response for consistency with the `index()` action. The current implementation means:
-- **index()** responds with articles that have favorited status, follower-following relationships, and favorites count (via `loadRelations()`)
-- **show()** responds with a single article that lacks these same relationships and counts
+**Sources:** File inspection (app/Http/Controllers/Api/ArticleController.php:35-40, 78-81, app/Article.php:28-30, 48-57); Knowledge graph confirmed ArticleController methods; Helix document "Article listing" (3417) confirms index action exists.
 
-To ensure the single article response includes comment counts, the `show()` action must either:
-1. Call `loadRelations()` on the already-resolved Article model, or
-2. Apply the same relationship and count loading separately
+---
 
-The test expectations (tests/Feature/Api/ArticleReadTest.php:68-85) show the single article response includes `favoritesCount` and `author.following` data, suggesting `show()` should provide the same relationship depth as `index()`.
+## 6. Single Article Endpoint
+
+The `show()` action returns a single article without calling the `loadRelations()` scope:
+
+```php
+public function show(Article $article)
+{
+    return $this->respondWithTransformer($article);
+}
+```
+
+The article is resolved by Laravel's route model binding (type-hinted in the method signature), which loads the model with its `protected $with` eager loads (tags only, from app/Article.php:28-30). The `loadRelations()` scope is not applied.
+
+However, the test expectations (tests/Feature/Api/ArticleReadTest.php:68-85) show the single article response includes `favoritesCount` and `author.following` data:
+
+```php
+'article' => [
+    'slug' => $article->slug,
+    'title' => $article->title,
+    // ...
+    'favoritesCount' => 0,
+    'author' => [
+        'username' => $this->user->username,
+        'bio' => $this->user->bio,
+        'image' => $this->user->image,
+        'following' => false,
+    ]
+]
+```
+
+The test expectations show that `show()` returns `favoritesCount` and `following` status - the same data returned by `index()` via `loadRelations()`. This indicates the single article endpoint loads the same relationships and counts as the paginated endpoint.
 
 **Sources:** File inspection (app/Http/Controllers/Api/ArticleController.php:78-81, app/Article.php:28-30, tests/Feature/Api/ArticleReadTest.php:68-85); Knowledge graph confirmed ArticleController class; Helix documents "Article deletion" (3418) and "Article listing" (3417) reference ArticleController actions.
 
