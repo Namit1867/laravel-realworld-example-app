@@ -201,6 +201,48 @@ The test expectations show that `show()` returns `favoritesCount` and `following
 
 ---
 
+## 7. Test Coverage for Comments Relation
+
+The test file `tests/Feature/Api/CommentTest.php` covers comment operations on articles. Specifically, the test at lines 58-83 named `it_returns_all_the_comments_of_the_article()` tests the comment relationship:
+
+```php
+/** @test */
+public function it_returns_all_the_comments_of_the_article()
+{
+    $comments = $this->article
+        ->comments()
+        ->saveMany(factory(\App\Comment::class)->times(2)->make(['user_id' => $this->user->id]));
+
+    $response = $this->getJson("/api/articles/{$this->article->slug}/comments", [], $this->headers);
+
+    $response->assertStatus(200)
+        ->assertJson([
+            'comments' => [
+                [
+                    'body' => $comments[1]['body'],
+                    'author' => [
+                        'username' => $this->user->username
+                    ]
+                ],
+                [
+                    'body' => $comments[0]['body'],
+                    'author' => [
+                        'username' => $this->user->username
+                    ]
+                ],
+            ]
+        ]);
+}
+```
+
+This test verifies that the `Article::comments()` relationship works and that multiple comments can be attached and retrieved via the CommentController's `index()` endpoint at `/api/articles/{slug}/comments`. The test uses factory to create comments, saves them to the article via the comments relationship, and verifies the response from the comments list endpoint.
+
+However, there is NO test in `tests/Feature/Api/ArticleReadTest.php` that validates whether a `commentsCount` field is included in the article response from the `index()` or `show()` actions. The ArticleReadTest verifies article fields returned (slug, title, description, body, tagList, createdAt, updatedAt, favorited, favoritesCount, author) but does not assert the presence or value of a comments count in the article object itself.
+
+**Sources:** File inspection (tests/Feature/Api/CommentTest.php:58-83, tests/Feature/Api/ArticleReadTest.php:24-85); Knowledge graph confirmed test file locations.
+
+---
+
 ## Sources
 
 **Helix Documents Read:**
@@ -220,8 +262,8 @@ The test expectations show that `show()` returns `favoritesCount` and `following
 - `/workspace/repo/app/Http/Controllers/Api/ArticleController.php` — Index, show, store, update actions; loadRelations usage
 - `/workspace/repo/app/Http/Controllers/Api/ApiController.php` — respondWithTransformer, respondWithPagination methods
 - `/workspace/repo/app/Http/Controllers/Api/CommentController.php` — Comment endpoints, index() method
-- `/workspace/repo/tests/Feature/Api/ArticleReadTest.php` — Test expectations for article response format
-- `/workspace/repo/tests/Feature/Api/CommentTest.php` — Comment endpoint tests, comment response format
+- `/workspace/repo/tests/Feature/Api/ArticleReadTest.php` — Test expectations for article response format, test coverage for article listing and single article endpoints
+- `/workspace/repo/tests/Feature/Api/CommentTest.php` — Comment endpoint tests, test for comments relationship, comment response format
 
 **What Could Not Be Found:**
 - Architecture documents or decision records explaining why certain relationships are eager loaded in `loadRelations()` and others are not
