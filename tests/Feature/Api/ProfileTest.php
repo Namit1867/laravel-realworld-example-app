@@ -88,4 +88,108 @@ class ProfileTest extends TestCase
 
         $response->assertStatus(401);
     }
+
+    /** @test */
+    public function test_stats_endpoint_returns_200_with_profile_wrapper()
+    {
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'username' => $this->user->username,
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function test_stats_returns_correct_article_count()
+    {
+        $articles = factory(\App\Article::class)->times(3)->create(['user_id' => $this->user->id]);
+
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'articles_count' => 3,
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function test_stats_returns_correct_follower_count()
+    {
+        $followers = factory(\App\User::class)->times(5)->create();
+
+        foreach ($followers as $follower) {
+            $follower->follow($this->user);
+        }
+
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'followers_count' => 5,
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function test_stats_returns_zero_counts_for_new_user()
+    {
+        $newUser = factory(\App\User::class)->create();
+
+        $response = $this->getJson("/api/profiles/{$newUser->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'articles_count' => 0,
+                    'followers_count' => 0,
+                ]
+            ]);
+    }
+
+    /** @test */
+    public function test_stats_returns_404_for_nonexistent_user()
+    {
+        $response = $this->getJson('/api/profiles/nonexistent_username_xyz/stats');
+
+        $response->assertStatus(404);
+    }
+
+    /** @test */
+    public function test_stats_works_with_and_without_authentication()
+    {
+        $articles = factory(\App\Article::class)->times(2)->create(['user_id' => $this->user->id]);
+        $followers = factory(\App\User::class)->times(3)->create();
+
+        foreach ($followers as $follower) {
+            $follower->follow($this->user);
+        }
+
+        // Test without authentication
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'articles_count' => 2,
+                    'followers_count' => 3,
+                ]
+            ]);
+
+        // Test with authentication
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats", $this->headers);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'articles_count' => 2,
+                    'followers_count' => 3,
+                ]
+            ]);
+    }
 }
