@@ -180,7 +180,7 @@ Sources: `tests/Feature/Api/ProfileTest.php` lines 29-34, `tests/Feature/Api/Art
 
 The existing test file is `tests/Feature/Api/TagTest.php` with 40 lines, containing two test methods. The test suite includes separate test classes for related operations: `ArticleReadTest.php`, `ArticleCreateTest.php`, `ArticleUpdateTest.php`, `ArticleDeleteTest.php`, `ArticleFavoriteTest.php`, `ArticleFilterTest.php`, `ArticlePaginateTest.php` are all separate files. However, for the Tag resource, all tag tests are in one file. ProfileTest.php contains tests for profile show, follow, and unfollow operations in a single file.
 
-The pattern suggests that tests for a single resource can be grouped in one test file (like TagTest.php or ProfileTest.php) if the operations are related and few. Alternatively, operations can be split (like Articles). The existing `TagTest.php` has space for additional test methods (40 lines for 2 tests is sparse).
+The existing test organization shows two patterns in the codebase: TagTest.php and ProfileTest.php contain multiple test methods for a single resource in one file. ArticleReadTest.php, ArticleCreateTest.php, ArticleUpdateTest.php, ArticleDeleteTest.php, ArticleFavoriteTest.php, ArticleFilterTest.php, and ArticlePaginateTest.php split Article operations across separate files. The existing `TagTest.php` currently has 2 test methods.
 
 Sources: `tests/Feature/Api/TagTest.php` lines 1-40, file count from glob results, `tests/Feature/Api/ArticleReadTest.php`, `tests/Feature/Api/ArticleCreateTest.php`, `tests/Feature/Api/ProfileTest.php`.
 
