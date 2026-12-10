@@ -42,4 +42,20 @@ class TagTest extends TestCase
 
         $response->assertStatus(404);
     }
+
+    /** @test */
+    public function it_returns_the_article_count_for_a_tag()
+    {
+        // Create a tag and articles
+        $tag = factory(\App\Tag::class)->create(['name' => 'php']);
+        $articles = factory(\App\Article::class, 3)->create();
+        
+        // Attach articles to the tag
+        $tag->articles()->attach($articles->pluck('id'));
+        
+        // Make request and assert
+        $response = $this->getJson('/api/tags/php/count');
+        $response->assertStatus(200)
+                 ->assertJson(['count' => 3]);
+    }
 }

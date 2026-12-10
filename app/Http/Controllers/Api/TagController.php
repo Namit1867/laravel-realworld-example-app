@@ -28,4 +28,15 @@ class TagController extends ApiController
 
         return $this->respondWithTransformer($tags);
     }
+
+    /**
+     * Get the count of articles for a tag.
+     *
+     * @param Tag $tag
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function count(Tag $tag)
+    {
+        return $this->respond(['count' => $tag->articles()->count()]);
+    }
 }
