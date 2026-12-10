@@ -151,4 +151,12 @@ class ProfileTest extends TestCase
                 ]
             ]);
     }
+
+    /** @test */
+    public function test_stats_returns_404_for_nonexistent_user()
+    {
+        $response = $this->getJson('/api/profiles/nonexistent_username_xyz/stats');
+
+        $response->assertStatus(404);
+    }
 }
