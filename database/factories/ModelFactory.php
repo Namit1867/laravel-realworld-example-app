@@ -25,8 +25,12 @@ $factory->define(App\User::class, function (\Faker\Generator $faker) {
 $factory->define(App\Article::class, function (\Faker\Generator $faker) {
 
     static $reduce = 999;
+    static $users;
+
+    $users = $users ?: \App\User::all();
 
     return [
+        'user_id' => $users->count() > 0 ? $users->random()->id : factory(\App\User::class)->create()->id,
         'title' => $faker->sentence,
         'description' => $faker->sentence(10),
         'body' => $faker->paragraphs($faker->numberBetween(1, 3), true),
