@@ -58,4 +58,30 @@ class TagTest extends TestCase
         $response->assertStatus(200)
                  ->assertJson(['count' => 3]);
     }
+
+    /** @test */
+    public function test_count_returns_article_count_for_valid_tag(): void
+    {
+        // Create a tag and articles
+        $tag = factory(\App\Tag::class)->create(['name' => 'javascript']);
+        $articles = factory(\App\Article::class, 5)->create();
+        
+        // Attach articles to the tag
+        $tag->articles()->attach($articles->pluck('id'));
+        
+        // Make request and assert
+        $response = $this->getJson('/api/tags/javascript/count');
+        $response->assertStatus(200)
+                 ->assertJson(['count' => 5]);
+    }
+
+    /** @test */
+    public function test_count_returns_404_for_nonexistent_tag(): void
+    {
+        // Make request with non-existent tag name
+        $response = $this->getJson('/api/tags/nonexistent/count');
+        
+        // Assert 404 response
+        $response->assertStatus(404);
+    }
 }
