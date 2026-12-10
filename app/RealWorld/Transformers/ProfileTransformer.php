@@ -13,6 +13,7 @@ class ProfileTransformer extends Transformer
             'bio'       => $data['bio'],
             'image'     => $data['image'],
             'following' => $data['following'],
+            'articles_count' => $data['articles_count'] ?? 0,
         ];
     }
 }

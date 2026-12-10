@@ -39,6 +39,8 @@ class ProfileController extends ApiController
      */
     public function stats(User $user)
     {
+        $user->loadCount('articles');
+
         return $this->respondWithTransformer($user);
     }
 

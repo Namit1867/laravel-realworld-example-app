@@ -101,4 +101,19 @@ class ProfileTest extends TestCase
                 ]
             ]);
     }
+
+    /** @test */
+    public function test_stats_returns_correct_article_count()
+    {
+        $articles = factory(\App\Article::class)->times(3)->create(['user_id' => $this->user->id]);
+
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'articles_count' => 3,
+                ]
+            ]);
+    }
 }
