@@ -88,4 +88,17 @@ class ProfileTest extends TestCase
 
         $response->assertStatus(401);
     }
+
+    /** @test */
+    public function test_stats_endpoint_returns_200_with_profile_wrapper()
+    {
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'username' => $this->user->username,
+                ]
+            ]);
+    }
 }

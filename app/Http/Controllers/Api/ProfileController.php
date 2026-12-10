@@ -32,6 +32,17 @@ class ProfileController extends ApiController
     }
 
     /**
+     * Get the stats of the user (article count and follower count)
+     *
+     * @param User $user
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function stats(User $user)
+    {
+        return $this->respondWithTransformer($user);
+    }
+
+    /**
      * Follow the user given by their username and return the user if successful.
      *
      * @param User $user
