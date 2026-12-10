@@ -20,7 +20,7 @@ Route::group(['namespace' => 'Api'], function () {
     Route::match(['put', 'patch'], 'user', 'UserController@update');
 
     Route::get('profiles/{user}', 'ProfileController@show');
-    Route::get('profiles/{user}/stats', 'ProfileController@stats');
+    Route::get('profiles/{user}/stats', 'ProfileController@stats')->middleware('auth.api:optional');
     Route::post('profiles/{user}/follow', 'ProfileController@follow');
     Route::delete('profiles/{user}/follow', 'ProfileController@unFollow');
 

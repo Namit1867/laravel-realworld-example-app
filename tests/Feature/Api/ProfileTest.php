@@ -159,4 +159,37 @@ class ProfileTest extends TestCase
 
         $response->assertStatus(404);
     }
+
+    /** @test */
+    public function test_stats_works_with_and_without_authentication()
+    {
+        $articles = factory(\App\Article::class)->times(2)->create(['user_id' => $this->user->id]);
+        $followers = factory(\App\User::class)->times(3)->create();
+
+        foreach ($followers as $follower) {
+            $follower->follow($this->user);
+        }
+
+        // Test without authentication
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'articles_count' => 2,
+                    'followers_count' => 3,
+                ]
+            ]);
+
+        // Test with authentication
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats", $this->headers);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'articles_count' => 2,
+                    'followers_count' => 3,
+                ]
+            ]);
+    }
 }
