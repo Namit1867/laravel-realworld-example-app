@@ -116,4 +116,23 @@ class ProfileTest extends TestCase
                 ]
             ]);
     }
+
+    /** @test */
+    public function test_stats_returns_correct_follower_count()
+    {
+        $followers = factory(\App\User::class)->times(5)->create();
+
+        foreach ($followers as $follower) {
+            $follower->follow($this->user);
+        }
+
+        $response = $this->getJson("/api/profiles/{$this->user->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'followers_count' => 5,
+                ]
+            ]);
+    }
 }
