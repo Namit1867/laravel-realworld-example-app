@@ -40,5 +40,6 @@ Route::group(['namespace' => 'Api'], function () {
     ]);
 
     Route::get('tags', 'TagController@index');
+    Route::get('tags/{tag}/count', 'TagController@count');
 
 });

@@ -34,4 +34,12 @@ class TagTest extends TestCase
 
         $this->assertEmpty($response->json()['tags'], 'Expected empty tags array');
     }
+
+    /** @test */
+    public function it_returns_404_when_counting_nonexistent_tag()
+    {
+        $response = $this->getJson('/api/tags/nonexistent/count');
+
+        $response->assertStatus(404);
+    }
 }
