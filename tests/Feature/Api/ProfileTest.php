@@ -135,4 +135,20 @@ class ProfileTest extends TestCase
                 ]
             ]);
     }
+
+    /** @test */
+    public function test_stats_returns_zero_counts_for_new_user()
+    {
+        $newUser = factory(\App\User::class)->create();
+
+        $response = $this->getJson("/api/profiles/{$newUser->username}/stats");
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'profile' => [
+                    'articles_count' => 0,
+                    'followers_count' => 0,
+                ]
+            ]);
+    }
 }
